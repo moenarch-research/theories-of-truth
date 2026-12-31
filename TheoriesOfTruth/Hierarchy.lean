@@ -64,6 +64,7 @@ def Formula.IsLevel (k : ℕ) : {n : ℕ} → Formula S.typed n → Prop
   | _, .and φ ψ => φ.IsLevel k ∧ ψ.IsLevel k
   | _, .all φ => φ.IsLevel k
 
+/-- A formula of some level belongs to all higher levels. -/
 theorem Formula.IsLevel.mono {k l : ℕ} (hkl : k ≤ l) {φ : Formula S.typed n} (h : φ.IsLevel k) :
     φ.IsLevel l := by
   induction φ with
@@ -76,6 +77,7 @@ theorem Formula.IsLevel.mono {k l : ℕ} (hkl : k ≤ l) {φ : Formula S.typed n
   | and φ ψ ih₁ ih₂ => exact ⟨ih₁ h.1, ih₂ h.2⟩
   | all φ ih => exact ih h
 
+/-- Substitution does not change the level of a formula. -/
 theorem Formula.isLevel_subst {k : ℕ} (φ : Formula S.typed n) :
     ∀ {m : ℕ} (σ : Fin n → Term S.typed m), (φ.subst σ).IsLevel k ↔ φ.IsLevel k := by
   induction φ with

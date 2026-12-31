@@ -192,4 +192,197 @@ example : Function.Injective yabloSentence := fun m n h => by
   cases h
   rfl
 
+/-- The predicate `G₁` is true of `Y₂`, but not of `Y₁` and not of other sentences. -/
+example : yabloModel.rel (1 : ℕ) (fun _ => yabloSentence 2) ∧
+    ¬ yabloModel.rel (1 : ℕ) (fun _ => yabloSentence 1) ∧
+    ¬ yabloModel.rel (1 : ℕ) fun _ => (yabloSentence 2).neg := by
+  refine ⟨⟨2, Nat.one_lt_two, rfl⟩, ?_, ?_⟩
+  · rintro ⟨k, hk, h⟩
+    cases h
+    exact lt_irrefl 1 hk
+  · rintro ⟨k, -, h⟩
+    cases h
+
+/-- If only `Y₁` counts as true, then `Y₁` and `Y₂` are true, because they talk about later
+sentences only, and `Y₀` is false. -/
+example : yabloModel.True {yabloSentence 1} (yabloSentence 1) ∧
+    yabloModel.True {yabloSentence 1} (yabloSentence 2) ∧
+    ¬ yabloModel.True {yabloSentence 1} (yabloSentence 0) := by
+  simp only [true_yabloSentence]
+  refine ⟨fun k hk h => ?_, fun k hk h => ?_, fun h => h 1 one_pos rfl⟩ <;> cases h <;> lia
+
+/-! ### Quotations -/
+
+/-- The sentence `∀ x, x = x`. -/
+abbrev same : Sentence quoteSig := .all (.eq (.var 0) (.var 0))
+
+/-- The sentence `T ‘A’`. -/
+abbrev T (A : Sentence quoteSig) : Sentence quoteSig := .tr (.quote A)
+
+/-- In `T ‘T ‘∀ x, x = x’’ ∧ T ‘∀ x, x = x’` two sentences are quoted. A quotation inside a
+quotation counts for the depth only. -/
+example : (Formula.and (T (T same)) (T same)).quotes = {T same, same} ∧
+    (T (T same)).quotes = {T same} ∧
+    (Formula.and (T (T same)) (T same)).depth = 2 ∧ same.depth = 0 := by
+  refine ⟨rfl, rfl, ?_, ?_⟩ <;> simp [Formula.depth, Term.depth]
+
+/-- The truth values that are defined by recursion on quotation satisfy the T-schema and the clause
+for the negation. -/
+theorem quoteTruth_tr (A : Sentence quoteSig) :
+    quoteTruth quoteModel (T A) ↔ quoteTruth quoteModel A := by
+  nth_rw 1 [quoteTruth]
+  constructor
+  · rintro ⟨B, hB, ⟨-, h⟩ | ⟨h, -⟩⟩
+    · exact (show B = A from hB) ▸ h
+    · exact (h hB).elim
+  · exact fun h => ⟨A, rfl, .inl ⟨rfl, h⟩⟩
+
+theorem quoteTruth_neg (A : Sentence quoteSig) :
+    quoteTruth quoteModel A.neg ↔ ¬ quoteTruth quoteModel A := by
+  rw [quoteTruth, quoteTruth.eq_def quoteModel A]
+  exact Iff.rfl
+
+theorem quoteTruth_same : quoteTruth quoteModel same := by
+  rw [quoteTruth]
+  exact fun _ => rfl
+
+example : quoteTruth quoteModel (T (T same)) ∧ ¬ quoteTruth quoteModel (T (T same.neg)) ∧
+    quoteTruth quoteModel (T (T same.neg).neg) := by
+  simp [quoteTruth_tr, quoteTruth_neg, quoteTruth_same]
+
+/-! ### The Liar, the truth-teller, and a sentence that cannot be false -/
+
+abbrev threeSig : Signature := ⟨Fin 3, Empty, Empty.elim⟩
+
+/-- The Liar `¬ T c`, where `c` is the name 0. -/
+abbrev liar : Sentence threeSig := .neg (.tr (.name 0))
+
+/-- The truth-teller `T c`, where `c` is the name 1. -/
+abbrev teller : Sentence threeSig := .tr (.name 1)
+
+/-- Kripke's example `T c ∨ ¬ T c`, where `c` is the name 2. -/
+abbrev either : Sentence threeSig :=
+  let c : Fin 3 := 2
+  (Formula.tr (.name c)).or (.neg (.tr (.name c)))
+
+/-- The names 0, 1 and 2 denote these three sentences. -/
+def three : GroundModel threeSig :=
+  ⟨Sentence threeSig, id, Function.injective_id, ![liar, teller, either], fun r => r.elim⟩
+
+abbrev SK : Scheme three := strongKleene three
+
+/-- A fixed point in which the truth-teller is true is not intrinsic, because the truth-teller is
+false in another one. -/
+example : ∃ X, SK.IsFixed X ∧ ¬ SK.Intrinsic X := by
+  obtain ⟨X, hX, h⟩ := Scheme.truthTeller (V := SK) (c := 1) rfl true
+  exact ⟨X, hX, fun h' => h'.not_val_truthTeller (c := 1) rfl true h⟩
+
+/-- `either` is not false in any fixed point. -/
+theorem not_val_either {X : Partial three.Dom} (hX : SK.IsFixed X) : ¬ SK.val X either false := by
+  intro h
+  have h₁ : SK.val X (.neg (.tr (.name 2))) true := h.1
+  have h₂ : SK.val X (.neg (.tr (.name 2))) false := h.2
+  exact SK.consistent hX.1 h₁ h₂
+
+/-- An intrinsic fixed point that says more than the least one: `either` is true there, without
+being grounded. -/
+example : (∃ X, SK.Intrinsic X ∧ SK.val X either true) ∧ ¬ SK.Grounded either := by
+  let X₀ : Partial three.Dom := ({either}, ∅)
+  have hval {X : Partial three.Dom} (h : X₀ ≤ X) : SK.val X either true := .inl (h.1 rfl)
+  have above {X : Partial three.Dom} (hc : Consistent X) (h₀ : X₀ ≤ X) (h : X ≤ SK.jump X) :=
+    Scheme.exists_isFixed_above (V := SK) hc h
+  have h₀ : X₀ ≤ SK.jump X₀ := by
+    refine ⟨?_, Set.empty_subset _⟩
+    rintro _ rfl
+    exact ⟨either, rfl, hval le_rfl⟩
+  constructor
+  · obtain ⟨α, hX, hle, hleast⟩ := above (X := X₀) (Set.disjoint_empty _) le_rfl h₀
+    refine ⟨_, ⟨hX, fun Z hZ => ?_⟩, hval hle⟩
+    -- `X₀` and `Z` do not conflict, so they have a common extension that is a fixed point
+    have hc : Consistent (X₀ ⊔ Z) := by
+      refine Set.disjoint_left.mpr ?_
+      rintro d (rfl | hd) (hd' | hd')
+      · exact hd'
+      · exact not_val_either hZ (Scheme.code_mem_jump (b := false).mp (hZ.2.symm ▸ hd'))
+      · exact hd'
+      · exact Set.disjoint_left.mp hZ.1 hd hd'
+    have hj : X₀ ⊔ Z ≤ SK.jump (X₀ ⊔ Z) := sup_le (h₀.trans (SK.jump.monotone le_sup_left))
+      (hZ.2.ge.trans (SK.jump.monotone le_sup_right))
+    obtain ⟨β, hW, hle', -⟩ := above hc le_sup_left hj
+    exact hW.1.mono (sup_le (hleast _ hW.2 (le_sup_left.trans hle')) (le_sup_right.trans hle'))
+  · -- the pair in which only `either` has no value is closed under the jump
+    let Y : Partial three.Dom := ({either}ᶜ, {either}ᶜ)
+    have hY (b : Bool) : ¬ SK.val Y either b := by
+      have h (b : Bool) : ¬ SK.val Y (.tr (.name 2)) b := by cases b <;> exact fun h => h rfl
+      cases b with
+      | true => exact fun h' => h'.elim (h true) (h false)
+      | false => exact fun h' => h false h'.1
+    have hle : SK.least ≤ Y := by
+      refine SK.jump.lfp_le ⟨?_, ?_⟩
+      · rintro _ ⟨A, rfl, h⟩ rfl
+        exact hY true h
+      · rintro _ h rfl
+        exact hY false (h either rfl)
+    rintro ⟨b, h⟩
+    exact hY b (SK.mono hle h)
+
+/-! ### Revision sequences -/
+
+/-- The start and the first two steps: the Liar changes its value, the truth-teller keeps it. -/
+example (x : Set three.Dom) : let s := revisionSequence three {teller} x
+    (liar ∉ s 0 ∧ liar ∈ s (0 + 1) ∧ liar ∉ s (0 + 1 + 1)) ∧
+      teller ∈ s 0 ∧ teller ∈ s (0 + 1) ∧ teller ∈ s (0 + 1 + 1) := by
+  intro s
+  have hs := isRevision_revisionSequence (M := three) {teller} x
+  have hl (ζ) : liar ∈ s (ζ + 1) ↔ liar ∉ s ζ := hs.liar_succ (c := 0) rfl ζ
+  have ht (ζ) : teller ∈ s (ζ + 1) ↔ teller ∈ s ζ := hs.code_mem_succ ζ
+  have h₀ : s 0 = {teller} := revisionSequence_zero ..
+  have h₁ : liar ∉ ({teller} : Set three.Dom) := fun h => by cases h
+  simp only [hl, ht, h₀, h₁, not_true, not_false_iff, true_and, and_self]
+  rfl
+
+/-- At the stage `ω` the Liar has not settled, so it gets the value from `x`. -/
+example (x : Set three.Dom) :
+    liar ∈ revisionSequence three ∅ x Ordinal.omega0 ↔ liar ∈ x := by
+  set s := revisionSequence three ∅ x with hs
+  have h (b : Bool) : ¬ SettledBelow s Ordinal.omega0 liar b := by
+    rintro ⟨θ, hθ, h⟩
+    have h₁ := h θ le_rfl hθ
+    have h₂ := h (θ + 1) le_self_add (Ordinal.isSuccLimit_omega0.add_one_lt hθ)
+    exact iff_not_self (h₁.trans (h₂.symm.trans
+      ((isRevision_revisionSequence ∅ x).liar_succ (c := 0) rfl θ)))
+  refine (mem_revisionSequence_limit ∅ x Ordinal.isSuccLimit_omega0 liar).trans ?_
+  simp only [← hs, h, false_or, not_false_iff, and_true]
+  rfl
+
+/-- What has settled does not look at `x`: at `ω` a plain truth is in the set for `x = ∅`, and its
+negation is not in the set even if `x` contains everything. -/
+example : let t : Sentence threeSig := .eq (.name 0) (.name 0)
+    t ∈ revisionSequence three ∅ ∅ Ordinal.omega0 ∧
+      t.neg ∉ revisionSequence three ∅ Set.univ Ordinal.omega0 := by
+  intro t
+  have h (A : Sentence threeSig) (b : Bool) (hA : ∀ h, three.True h A ↔ b = true)
+      (x : Set three.Dom) : A ∈ revisionSequence three ∅ x Ordinal.omega0 ↔ b = true := by
+    have hs := isRevision_revisionSequence (M := three) ∅ x
+    refine hs.limit Ordinal.isSuccLimit_omega0 ⟨1, Ordinal.one_lt_omega0, fun ζ h₁ h₂ => ?_⟩
+    obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp h₂
+    cases n with
+    | zero => simp at h₁
+    | succ n =>
+      rw [Nat.cast_succ]
+      exact (hs.code_mem_succ _).trans (hA _)
+  exact ⟨(h t true (fun _ => iff_of_true rfl rfl) ∅).mpr rfl, fun h' =>
+    Bool.false_ne_true ((h t.neg false
+      (fun _ => iff_of_false (fun h => h rfl) Bool.false_ne_true) Set.univ).mp h')⟩
+
+/-- `T ‘¬A’ ↔ ¬ T ‘A’` is true if exactly one of `A` and `¬A` counts as true, and false if none or
+both do. -/
+example (A : Sentence quoteSig) (h : A.neg ≠ A) :
+    quoteModel.True {A} (negSchema A) ∧ quoteModel.True {A.neg} (negSchema A) ∧
+      ¬ quoteModel.True ∅ (negSchema A) ∧ ¬ quoteModel.True {A, A.neg} (negSchema A) := by
+  simp only [true_negSchema]
+  let S (s : Set (Sentence quoteSig)) : Prop := A.neg ∈ s ↔ A ∉ s
+  change S {A} ∧ S {A.neg} ∧ ¬ S ∅ ∧ ¬ S {A, A.neg}
+  simp [S, h, h.symm]
+
 end TheoriesOfTruthTest.Sanity

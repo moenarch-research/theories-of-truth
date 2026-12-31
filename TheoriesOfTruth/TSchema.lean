@@ -60,6 +60,7 @@ def Formula.quotes : {n : ℕ} → Formula S n → Set (Sentence S)
 theorem Term.finite_quotes (t : Term S n) : t.quotes.Finite := by
   cases t <;> simp [Term.quotes]
 
+/-- A formula quotes finitely many sentences. -/
 theorem Formula.finite_quotes (φ : Formula S n) : φ.quotes.Finite := by
   induction φ with
   | rel r t => exact Set.finite_iUnion fun i => (t i).finite_quotes

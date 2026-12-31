@@ -71,6 +71,7 @@ for finitely many steps after each stage. -/
 def NearlySettles (s : Ordinal.{0} → Set D) (d : D) (b : Bool) : Prop :=
   ∃ θ, ∀ ζ ≥ θ, ∃ n : ℕ, ∀ m ≥ n, (d ∈ s (ζ + (m : ℕ)) ↔ b = true)
 
+/-- What settles also settles nearly. -/
 theorem Settles.nearlySettles {s : Ordinal.{0} → Set D} {d : D} {b : Bool} (h : Settles s d b) :
     NearlySettles s d b :=
   let ⟨θ, h⟩ := h
@@ -117,14 +118,18 @@ noncomputable def revisionSequence (h x : Set M.Dom) (α : Ordinal.{0}) : Set M.
 
 variable {M}
 
+/-- The sequence starts with `h`. -/
 @[simp]
 theorem revisionSequence_zero (h x : Set M.Dom) : revisionSequence M h x 0 = h :=
   Ordinal.limitRecOn_zero ..
 
+/-- The next stage is the revision of the present one. -/
 theorem revisionSequence_succ (h x : Set M.Dom) (α : Ordinal.{0}) :
     revisionSequence M h x (α + 1) = M.revise (revisionSequence M h x α) :=
   Ordinal.limitRecOn_add_one ..
 
+/-- At a limit the sequence contains what has settled on "true", and what is in `x` and has not
+settled on "false". -/
 theorem mem_revisionSequence_limit (h x : Set M.Dom) {η : Ordinal.{0}} (hη : IsSuccLimit η)
     (d : M.Dom) : d ∈ revisionSequence M h x η ↔
       SettledBelow (revisionSequence M h x) η d true ∨
@@ -141,6 +146,7 @@ theorem not_settledBelow_both {s : Ordinal.{0} → Set D} {η : Ordinal.{0}} {d 
     (h' _ (le_max_right θ θ') (max_lt hθ hθ'))
   simp at this
 
+/-- The sequence is a revision sequence. -/
 theorem isRevision_revisionSequence (h x : Set M.Dom) :
     IsRevision M (revisionSequence M h x) where
   succ := revisionSequence_succ h x
@@ -292,6 +298,7 @@ theorem categorical_of_grounded (V : Scheme M) {b : Bool} (h : V.val V.least A b
 def negSchema (A : Sentence S) : Sentence S :=
   .iff (.tr (.quote A.neg)) (.neg (.tr (.quote A)))
 
+/-- `T ‘¬A’ ↔ ¬ T ‘A’` is true iff exactly one of `A` and `¬A` is in the extension. -/
 theorem true_negSchema {h : Set M.Dom} :
     M.True h (negSchema A) ↔ (M.code A.neg ∈ h ↔ M.code A ∉ h) := holds_iff
 

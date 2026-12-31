@@ -10,22 +10,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      LEAN_NUM_THREADS: 2
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
-        with:
-          build-args: --wfail
-          test: true
-          lint: true
-          leanchecker: true
-          leanchecker-args: TheoriesOfTruth
+  library:
+    uses: moenarch-research/moenarch-research.github.io/.github/workflows/library-ci.yml@main
