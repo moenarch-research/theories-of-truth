@@ -72,6 +72,7 @@ def Diagonal : Prop := ∀ A, ∃ C, Θ.Equiv C (Θ.imp (Θ.T C) A)
 
 variable {Θ}
 
+/-- Provable implications are transitive. -/
 theorem Pr.imp_trans (h : Θ.Pr (Θ.imp A B)) (h' : Θ.Pr (Θ.imp B C)) : Θ.Pr (Θ.imp A C) :=
   Θ.mp (Θ.mp (Θ.ax₂ A B C) (Θ.mp (Θ.ax₁ _ A) h')) h
 

@@ -274,6 +274,7 @@ theorem true_neg {A : Sentence S} : M.True h A.neg ↔ ¬ M.True h A := Iff.rfl
 @[simp]
 theorem true_tr {t : Term S 0} : M.True h (.tr t) ↔ M.den t ∈ h := Iff.rfl
 
+/-- The sentence `φ(t)` is true iff `φ` is true of what `t` denotes. -/
 theorem true_inst (φ : Formula S 1) (t : Term S 0) :
     M.True h (φ.inst t) ↔ φ.Holds M h ![M.den t] := by
   rw [True, Formula.inst, holds_subst]
@@ -282,10 +283,12 @@ theorem true_inst (φ : Formula S 1) (t : Term S 0) :
   obtain rfl := Subsingleton.elim i 0
   rfl
 
+/-- A sentence is in the revised set iff it is true under the old one. -/
 @[simp]
 theorem code_mem_revise {A : Sentence S} : M.code A ∈ M.revise h ↔ M.True h A :=
   ⟨fun ⟨_, hB, h⟩ => M.code_injective hB ▸ h, fun h => ⟨A, rfl, h⟩⟩
 
+/-- All T-biconditionals are true iff each sentence is in the extension exactly if it is true. -/
 theorem tarskian_iff : M.Tarskian h ↔ ∀ A, M.code A ∈ h ↔ M.True h A := by
   simp only [Tarskian, True, holds_iff, Formula.Holds, Term.eval]
 
@@ -334,9 +337,11 @@ def IsLiar (M : GroundModel S) (c : S.Name) : Prop := M.name c = M.code (.neg (.
 /-- The name `c` denotes the truth-teller `T c`. -/
 def IsTruthTeller (M : GroundModel S) (c : S.Name) : Prop := M.name c = M.code (.tr (.name c))
 
+/-- A self-referential model has a name for a Liar sentence. -/
 theorem SelfReferential.exists_isLiar (hM : M.SelfReferential) : ∃ c, M.IsLiar c :=
   hM (.neg (.tr (.var 0)))
 
+/-- A self-referential model has a name for a truth-teller. -/
 theorem SelfReferential.exists_isTruthTeller (hM : M.SelfReferential) : ∃ c, M.IsTruthTeller c :=
   hM (.tr (.var 0))
 
@@ -390,6 +395,7 @@ theorem Term.number_injective : ∀ {n : ℕ} (s t : Term S n), s.number = t.num
       rw [Formula.number_injective A B h]
     | _ => simp [Term.number, Nat.pair_eq_pair] at h
 
+/-- Different formulas have different numbers. -/
 theorem Formula.number_injective : ∀ {n : ℕ} (φ ψ : Formula S n), φ.number = ψ.number → φ = ψ
   | _, .rel r t, ψ, h => by
     cases ψ with

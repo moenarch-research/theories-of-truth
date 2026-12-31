@@ -83,12 +83,14 @@ theorem side_mono {X Y : Partial D} (h : X ≤ Y) (b : Bool) : side X b ⊆ side
   · exact h.2
   · exact h.1
 
+/-- What is contained in a consistent pair is consistent. -/
 theorem Consistent.mono {X Y : Partial D} (h : X ≤ Y) (hY : Consistent Y) : Consistent X :=
   Disjoint.mono h.1 h.2 hY
 
 theorem Consistent.false_of_mem {X : Partial D} (h : Consistent X) {d : D} (h₁ : d ∈ X.1)
     (h₂ : d ∈ X.2) : False := Set.disjoint_left.mp h h₁ h₂
 
+/-- A set and its complement form a consistent pair. -/
 theorem consistent_total (h : Set D) : Consistent (h, hᶜ) := disjoint_compl_right
 
 /-- The union of a set of partial extensions is consistent, if any two of them are consistent with
@@ -162,6 +164,7 @@ def Super (A : Sentence S) (b : Bool) : Prop :=
 
 variable {M X}
 
+/-- Strong Kleene: if the truth predicate is defined for more, no formula loses its value. -/
 theorem strong_mono {Y : Partial M.Dom} (h : X ≤ Y) (φ : Formula S n) (e : Fin n → M.Dom)
     (b : Bool) : φ.Strong M X e b → φ.Strong M Y e b := by
   induction φ generalizing b with
@@ -176,6 +179,7 @@ theorem strong_mono {Y : Partial M.Dom} (h : X ≤ Y) (φ : Formula S n) (e : Fi
     | true => exact fun h' d => ih _ _ (h' d)
     | false => exact Exists.imp fun d => ih _ _
 
+/-- Strong Kleene: under a consistent pair no formula is both true and false. -/
 theorem strong_consistent (h : Consistent X) (φ : Formula S n) (e : Fin n → M.Dom) :
     φ.Strong M X e true → φ.Strong M X e false → False := by
   induction φ with
@@ -186,6 +190,8 @@ theorem strong_consistent (h : Consistent X) (φ : Formula S n) (e : Fin n → M
   | and φ ψ ih₁ ih₂ => exact fun h₁ h₂ => h₂.elim (ih₁ e h₁.1) (ih₂ e h₁.2)
   | all φ ih => exact fun h₁ ⟨d, h₂⟩ => ih _ (h₁ d) h₂
 
+/-- Strong Kleene: if the truth predicate is defined everywhere, the values are the classical
+ones. -/
 theorem strong_total {h : Set M.Dom} (φ : Formula S n) (e : Fin n → M.Dom) (b : Bool) :
     φ.Strong M (h, hᶜ) e b ↔ (φ.Holds M h e ↔ b = true) := by
   induction φ generalizing b with
@@ -196,6 +202,7 @@ theorem strong_total {h : Set M.Dom} (φ : Formula S n) (e : Fin n → M.Dom) (b
   | and φ ψ ih₁ ih₂ => cases b <;> simp [Formula.Strong, Formula.Holds, ih₁, ih₂, imp_iff_not_or]
   | all φ ih => cases b <;> simp [Formula.Strong, Formula.Holds, ih]
 
+/-- Weak Kleene: if the truth predicate is defined for more, no formula loses its value. -/
 theorem weak_mono {Y : Partial M.Dom} (h : X ≤ Y) (φ : Formula S n) (e : Fin n → M.Dom)
     (b : Bool) : φ.Weak M X e b → φ.Weak M Y e b := by
   induction φ generalizing b with
@@ -226,6 +233,7 @@ theorem strong_of_weak (φ : Formula S n) (e : Fin n → M.Dom) (b : Bool) :
     | true => exact fun h' d => ih _ _ (h' d)
     | false => exact fun h' => h'.2.imp fun d => ih _ _
 
+/-- Weak Kleene: if the truth predicate is defined everywhere, the values are the classical ones. -/
 theorem weak_total {h : Set M.Dom} (φ : Formula S n) (e : Fin n → M.Dom) (b : Bool) :
     φ.Weak M (h, hᶜ) e b ↔ (φ.Holds M h e ↔ b = true) := by
   have hb (P : Prop) : ∃ b : Bool, P ↔ b = true := by
@@ -249,6 +257,7 @@ theorem super_of_strong {A : Sentence S} {b : Bool} (h : A.Strong M X ![] b) : S
   fun _ h₁ h₂ => (strong_total A _ b).mp
     (strong_mono ⟨h₁, Set.subset_compl_iff_disjoint_left.mpr h₂⟩ A _ b h)
 
+/-- By supervaluation `T t` has the value that the pair gives to what `t` denotes. -/
 theorem super_tr (hX : Consistent X) {t : Term S 0} {b : Bool} :
     Super M X (.tr t) b ↔ M.den t ∈ side X b := by
   refine ⟨fun h => ?_, fun h => super_of_strong h⟩
@@ -325,6 +334,8 @@ def jump : Partial M.Dom →o Partial M.Dom where
 
 variable {V}
 
+/-- After the jump a sentence is in the extension iff it was true, and in the antiextension iff it
+was false. -/
 theorem code_mem_jump {b : Bool} : M.code A ∈ side (V.jump X) b ↔ V.val X A b := by
   cases b with
   | true => exact ⟨fun ⟨_, hB, h⟩ => M.code_injective hB ▸ h, fun h => ⟨A, rfl, h⟩⟩
@@ -383,15 +394,19 @@ def least : Partial M.Dom := V.jump.lfp
 
 variable {V}
 
+/-- The construction starts with `X`. -/
 theorem stageFrom_zero : V.stageFrom X 0 = X := OrdinalApprox.lfpApprox_zero _
 
+/-- The next stage is the jump of the present one. -/
 theorem stageFrom_succ (hX : X ≤ V.jump X) (α : Ordinal) :
     V.stageFrom X (α + 1) = V.jump (V.stageFrom X α) := OrdinalApprox.lfpApprox_add_one _ hX α
 
+/-- A limit stage is the union of the stages before it. -/
 theorem stageFrom_limit {α : Ordinal} (hα : Order.IsSuccLimit α) :
     V.stageFrom X α = ⨆ β : Set.Iio α, V.stageFrom X β :=
   OrdinalApprox.lfpApprox_of_isSuccLimit _ hα
 
+/-- The stages increase. -/
 theorem stageFrom_mono : Monotone (V.stageFrom X) := OrdinalApprox.lfpApprox_mono_right _
 
 /-- All stages are consistent. -/
@@ -423,6 +438,7 @@ theorem exists_isFixed_above (hc : Consistent X) (hX : X ≤ V.jump X) :
 theorem exists_stage_eq_least : ∃ α, V.stage α = V.least :=
   OrdinalApprox.lfp_mem_range_lfpApprox V.jump
 
+/-- All stages are contained in the least fixed point. -/
 theorem stage_le_least (α : Ordinal) : V.stage α ≤ V.least :=
   OrdinalApprox.lfpApprox_le_of_mem_fixedPoints V.jump V.jump.map_lfp bot_le α
 
@@ -432,6 +448,7 @@ theorem isFixed_least : V.IsFixed V.least := by
   refine ⟨hα ▸ consistent_stageFrom ?_ bot_le α, V.jump.map_lfp⟩
   exact Set.disjoint_empty _
 
+/-- The least fixed point is contained in every other one. -/
 theorem IsFixed.least_le (h : V.IsFixed X) : V.least ≤ X := V.jump.lfp_le_fixed h.2
 
 /-! ### Maximal and intrinsic fixed points -/
@@ -498,6 +515,7 @@ variable {V}
 theorem IsFixed.val_of_least (h : V.IsFixed X) {b : Bool} (hA : V.val V.least A b) : V.val X A b :=
   V.mono h.least_le hA
 
+/-- A grounded sentence is not paradoxical. -/
 theorem Grounded.not_paradoxical (h : V.Grounded A) : ¬ V.Paradoxical A := fun h' =>
   let ⟨b, hb⟩ := h; h' _ isFixed_least b hb
 
