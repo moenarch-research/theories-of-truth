@@ -68,7 +68,7 @@ Revision sequences follow Definition 3.7 in the article of Kremer and Rivello: a
 
 The hierarchy has the levels 0, 1, 2, and so on, and no transfinite levels.
 
-Axiomatic theories of truth over arithmetic are not covered. Löb’s theorem and the modal logic of provability are in [provability-logic](https://github.com/moenarch-research/provability-logic).
+Axiomatic theories of truth over arithmetic are not covered. [arithmetic-bridge](https://github.com/moenarch-research/arithmetic-bridge) applies the paradoxes of Curry and Montague to formulas of arithmetic. Löb’s theorem and the modal logic of provability are in [provability-logic](https://github.com/moenarch-research/provability-logic).
 
 ## Checks
 
