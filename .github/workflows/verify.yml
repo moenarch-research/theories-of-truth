@@ -1,0 +1,32 @@
+name: Verify
+
+# Replays the library, with everything it uses from Lean and Mathlib, through Lean's kernel and
+# the independent proof checkers that ship with Lean. Slow, so it runs only when the library or its dependencies change.
+on:
+  push:
+    branches: [main]
+    paths: ["**.lean", "!*Test/**", lean-toolchain, lake-manifest.json]
+  pull_request:
+    paths: [lean-toolchain, lake-manifest.json, .github/workflows/verify.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # `lake check` works in a bubblewrap sandbox, which needs user namespaces.
+      - run: |
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          lake-check: paranoid

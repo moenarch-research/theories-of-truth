@@ -1,0 +1,21 @@
+name: Pages
+
+# The tour in `*Test/Tour.lean`, as a web page. Pull requests only build it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages-${{ github.ref }}
+
+jobs:
+  pages:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: moenarch-research/moenarch-research.github.io/.github/workflows/library-pages.yml@main

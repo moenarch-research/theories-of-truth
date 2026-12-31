@@ -1,0 +1,26 @@
+name = "TheoriesOfTruth"
+version = "0.1.0"
+description = "Formal theories of truth: the liar, Tarski, Kripke's fixed points and revision sequences"
+keywords = ["logic", "truth", "liar paradox", "Kripke fixed point", "revision theory"]
+homepage = "https://moenarch-research.github.io/theories-of-truth/"
+license = "Apache-2.0"
+licenseFiles = ["LICENSE"]
+defaultTargets = ["TheoriesOfTruth"]
+testDriver = "TheoriesOfTruthTest"
+lintDriver = "batteries/runLinter"
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "TheoriesOfTruth"
+
+[[lean_lib]]
+name = "TheoriesOfTruthTest"
+globs = ["TheoriesOfTruthTest.+"]
